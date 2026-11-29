@@ -1,0 +1,79 @@
+#!/usr/bin/env node
+'use strict';
+const assert = require('assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const repoRoot = path.resolve(__dirname, '..');
+const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'uas-test-home-'));
+const extraDir = fs.mkdtempSync(path.join(os.tmpdir(), 'uas-extra-skill-'));
+
+try {
+  // Prepare a dummy external standalone skill to verify per-skill decoupling
+  const customSkill = path.join(extraDir, 'custom-demo');
+  fs.mkdirSync(customSkill, { recursive: true });
+  fs.writeFileSync(
+    path.join(customSkill, 'SKILL.md'),
+    '---\nname: custom-demo\ndescription: "Demo standalone skill for installer verification."\n---\n\n# Demo\n',
+    'utf8'
+  );
+
+  // Pre-create .windsurf and .hermes to verify conditional wiring
+  fs.mkdirSync(path.join(tmpHome, '.windsurf'), { recursive: true });
+  fs.mkdirSync(path.join(tmpHome, '.hermes'), { recursive: true });
+
+  const installPs1 = path.join(repoRoot, 'scripts', 'install.ps1');
+  const env = { ...process.env, UAS_TEST_HOME: tmpHome };
+
+  execFileSync(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-ExecutionPolicy', 'Bypass',
+      '-File', installPs1,
+      '-Scope', 'global',
+      '-Target', 'all',
+      '-Update',
+      '-ExtraSkillDirs', customSkill
+    ],
+    { env, encoding: 'utf8', stdio: 'pipe' }
+  );
+
+  // Assert Canonical Hub junctions & files
+  const expectedSkills = fs.readdirSync(path.join(repoRoot, 'skills')).filter((name) =>
+    fs.existsSync(path.join(repoRoot, 'skills', name, 'SKILL.md'))
+  );
+  assert.strictEqual(expectedSkills.length, 19, `Expected 19 universal skills, got ${expectedSkills.length}`);
+
+  for (const name of [...expectedSkills, 'custom-demo']) {
+    const linkedSkillMd = path.join(tmpHome, '.agents', 'skills', name, 'SKILL.md');
+    assert.ok(fs.existsSync(linkedSkillMd), `Missing linked skill: ${linkedSkillMd}`);
+  }
+
+  assert.ok(fs.existsSync(path.join(tmpHome, '.agents', 'rules', 'core-invariants.md')), 'Missing .agents/rules junction');
+  assert.ok(fs.existsSync(path.join(tmpHome, '.gemini', 'config', 'skills', 'ship', 'SKILL.md')), 'Missing Antigravity skills junction');
+  assert.ok(fs.existsSync(path.join(tmpHome, '.claude', 'skills', 'test', 'SKILL.md')), 'Missing Claude skills junction');
+  assert.ok(fs.existsSync(path.join(tmpHome, '.windsurf', 'skills', 'analyze', 'SKILL.md')), 'Missing Windsurf skills junction');
+
+  const hubAgents = fs.readFileSync(path.join(tmpHome, '.agents', 'AGENTS.md'), 'utf8');
+  const rootAgents = fs.readFileSync(path.join(tmpHome, 'AGENTS.md'), 'utf8');
+  const codexAgents = fs.readFileSync(path.join(tmpHome, '.codex', 'AGENTS.md'), 'utf8');
+  const claudeMd = fs.readFileSync(path.join(tmpHome, '.claude', 'CLAUDE.md'), 'utf8');
+
+  assert.strictEqual(rootAgents, hubAgents, 'Root AGENTS.md must match ~/.agents/AGENTS.md');
+  assert.strictEqual(codexAgents, hubAgents, 'Codex AGENTS.md must match ~/.agents/AGENTS.md');
+  assert.ok(claudeMd.includes('@~/.agents/AGENTS.md'), 'CLAUDE.md must @import ~/.agents/AGENTS.md');
+
+  // Verify upgraded telemetry.py --scan
+  const telemetryPy = path.join(repoRoot, 'skills', 'tokens', 'scripts', 'telemetry.py');
+  const scanOut = execFileSync('python', [telemetryPy, '--scan', repoRoot, '--json'], { encoding: 'utf8' });
+  const parsed = JSON.parse(scanOut);
+  assert.ok(parsed.file_count > 10 && parsed.estimated_tokens > 1000, 'telemetry.py --scan failed');
+
+  console.log(`[PASS] Installer & Hub test passed (${expectedSkills.length} UAS + 1 standalone skill, zero drift).`);
+} finally {
+  fs.rmSync(tmpHome, { recursive: true, force: true });
+  fs.rmSync(extraDir, { recursive: true, force: true });
+}

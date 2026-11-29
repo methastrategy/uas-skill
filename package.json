@@ -1,0 +1,33 @@
+{
+  "name": "uas-skill",
+  "version": "1.0.0",
+  "description": "Universal AI Skills (UAS) — Foundational software engineering skills and cross-agent operating rules compatible with AGENTS.md and agentskills.io.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/methastrategy/uas-skill.git"
+  },
+  "homepage": "https://github.com/methastrategy/uas-skill",
+  "bin": {
+    "uas-skill": "./scripts/cli.cjs"
+  },
+  "scripts": {
+    "verify": "node scripts/verify.cjs",
+    "test": "node scripts/verify.cjs && node tests/test_installer.cjs",
+    "install:global": "node scripts/cli.cjs install --scope global --target all --update"
+  },
+  "keywords": [
+    "agent-skills",
+    "agentskills",
+    "agents-md",
+    "ai-agents",
+    "antigravity",
+    "claude-code",
+    "codex",
+    "cursor",
+    "windsurf"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

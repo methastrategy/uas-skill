@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+SKILLS_SOURCE="$REPO_ROOT/skills"
+RULES_SOURCE="$REPO_ROOT/rules"
+TEMPLATES_SOURCE="$REPO_ROOT/templates"
+
+TARGET="all"
+SCOPE="global"
+UPDATE=0
+DRY_RUN=0
+EXTRA_SKILLS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --target|-t) TARGET="$2"; shift 2 ;;
+    --scope|-s) SCOPE="$2"; shift 2 ;;
+    --extra-skill) EXTRA_SKILLS+=("$2"); shift 2 ;;
+    --update|-u) UPDATE=1; shift ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    *) echo "Unknown arg: $1" >&2; exit 1 ;;
+  esac
+done
+
+HOME_BASE="${UAS_TEST_HOME:-$HOME}"
+
+link_item() {
+  local src="$1"
+  local dst="$2"
+  mkdir -p "$(dirname "$dst")"
+  if [[ -L "$dst" ]]; then
+    if [[ "$(readlink "$dst")" == "$src" ]]; then
+      echo "[OK-LINK] $dst -> $src"
+      return
+    fi
+    [[ "$UPDATE" -eq 1 ]] || { echo "[KEEP-LINK] $dst"; return; }
+    [[ "$DRY_RUN" -eq 1 ]] && { echo "[DRY] relink $dst -> $src"; return; }
+    rm -f "$dst"
+  elif [[ -e "$dst" ]]; then
+    [[ "$UPDATE" -eq 1 ]] || { echo "[KEEP] $dst"; return; }
+    local bak="${dst}.bak.$(date +%Y%m%d-%H%M%S)"
+    [[ "$DRY_RUN" -eq 1 ]] && { echo "[DRY] backup $dst -> $bak"; return; }
+    mv "$dst" "$bak"
+  fi
+  [[ "$DRY_RUN" -eq 1 ]] && { echo "[DRY] ln -s $src $dst"; return; }
+  ln -s "$src" "$dst"
+  echo "[LINK] $dst -> $src"
+}
+
+copy_file() {
+  local src="$1"
+  local dst="$2"
+  mkdir -p "$(dirname "$dst")"
+  if [[ -f "$dst" && "$UPDATE" -eq 0 ]]; then
+    echo "[KEEP] $dst"
+    return
+  fi
+  [[ "$DRY_RUN" -eq 1 ]] && { echo "[DRY] copy $src -> $dst"; return; }
+  cp "$src" "$dst"
+  echo "[SYNC] $dst"
+}
+
+if [[ "$SCOPE" == "project" ]]; then
+  mkdir -p ".agents/skills"
+  for d in "$SKILLS_SOURCE"/*; do
+    [[ -f "$d/SKILL.md" ]] && link_item "$d" ".agents/skills/$(basename "$d")"
+  done
+  for extra in "${EXTRA_SKILLS[@]:-}"; do
+    [[ -n "$extra" && -f "$extra/SKILL.md" ]] && link_item "$(cd "$extra" && pwd)" ".agents/skills/$(basename "$extra")"
+  done
+  [[ -f "AGENTS.md" ]] || copy_file "$TEMPLATES_SOURCE/workspace-AGENTS.md" "AGENTS.md"
+  exit 0
+fi
+
+HUB_ROOT="$HOME_BASE/.agents"
+HUB_SKILLS="$HUB_ROOT/skills"
+mkdir -p "$HUB_SKILLS"
+
+for d in "$SKILLS_SOURCE"/*; do
+  [[ -f "$d/SKILL.md" ]] && link_item "$d" "$HUB_SKILLS/$(basename "$d")"
+done
+for extra in "${EXTRA_SKILLS[@]:-}"; do
+  [[ -n "$extra" && -f "$extra/SKILL.md" ]] && link_item "$(cd "$extra" && pwd)" "$HUB_SKILLS/$(basename "$extra")"
+done
+link_item "$RULES_SOURCE" "$HUB_ROOT/rules"
+copy_file "$REPO_ROOT/AGENTS.md" "$HUB_ROOT/AGENTS.md"
+
+targets=("$TARGET")
+if [[ "$TARGET" == "all" ]]; then
+  targets=(antigravity codex claude hermes openclaw cursor windsurf)
+fi
+
+for t in "${targets[@]}"; do
+  case "$t" in
+    antigravity)
+      link_item "$HUB_SKILLS" "$HOME_BASE/.gemini/config/skills"
+      copy_file "$HUB_ROOT/AGENTS.md" "$HOME_BASE/AGENTS.md"
+      copy_file "$HUB_ROOT/AGENTS.md" "$HOME_BASE/.gemini/AGENTS.md"
+      copy_file "$RULES_SOURCE/adapters/GEMINI.md" "$HOME_BASE/.gemini/GEMINI.md"
+      ;;
+    codex)
+      copy_file "$HUB_ROOT/AGENTS.md" "$HOME_BASE/.codex/AGENTS.md"
+      ;;
+    claude)
+      link_item "$HUB_SKILLS" "$HOME_BASE/.claude/skills"
+      copy_file "$RULES_SOURCE/adapters/CLAUDE.md" "$HOME_BASE/.claude/CLAUDE.md"
+      ;;
+    hermes)
+      [[ -d "$HOME_BASE/.hermes" || "$TARGET" == "hermes" ]] && copy_file "$RULES_SOURCE/adapters/HERMES.md" "$HOME_BASE/.hermes/RULES.md"
+      ;;
+    openclaw)
+      copy_file "$RULES_SOURCE/adapters/OPENCLAW.md" "$HUB_ROOT/OPENCLAW.md"
+      ;;
+    cursor)
+      [[ -d "$HOME_BASE/.cursor" || "$TARGET" == "cursor" ]] && link_item "$HUB_SKILLS" "$HOME_BASE/.cursor/skills"
+      ;;
+    windsurf)
+      [[ -d "$HOME_BASE/.windsurf" || "$TARGET" == "windsurf" ]] && link_item "$HUB_SKILLS" "$HOME_BASE/.windsurf/skills"
+      ;;
+  esac
+done
+
+echo "[DONE] UAS Hub configured at $HUB_ROOT"

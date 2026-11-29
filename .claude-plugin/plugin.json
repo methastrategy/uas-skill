@@ -1,0 +1,11 @@
+{
+  "name": "uas-skill",
+  "version": "1.0.0",
+  "description": "Universal AI Skills — 19 foundational software engineering skills and cross-agent operating rules.",
+  "author": {
+    "name": "Metha Tripraphankit",
+    "url": "https://github.com/methastrategy"
+  },
+  "repository": "https://github.com/methastrategy/uas-skill",
+  "license": "MIT"
+}
