@@ -162,13 +162,16 @@ Get-ChildItem -LiteralPath $skillsSource -Directory | Sort-Object Name | ForEach
         $skillMap[$_.Name] = $_.FullName
     }
 }
-foreach ($extra in $ExtraSkillDirs) {
-    if (-not $extra) { continue }
-    if (Test-Path -LiteralPath (Join-Path $extra 'SKILL.md') -PathType Leaf) {
-        $leaf = Split-Path -Leaf (Resolve-Path -LiteralPath $extra).Path
-        $skillMap[$leaf] = (Resolve-Path -LiteralPath $extra).Path
-    } else {
-        Write-Warning "Skipping ExtraSkillDir without SKILL.md: $extra"
+foreach ($rawExtra in $ExtraSkillDirs) {
+    foreach ($extra in ($rawExtra -split ',')) {
+        $extra = $extra.Trim()
+        if (-not $extra) { continue }
+        if (Test-Path -LiteralPath (Join-Path $extra 'SKILL.md') -PathType Leaf) {
+            $leaf = Split-Path -Leaf (Resolve-Path -LiteralPath $extra).Path
+            $skillMap[$leaf] = (Resolve-Path -LiteralPath $extra).Path
+        } else {
+            Write-Warning "Skipping ExtraSkillDir without SKILL.md: $extra"
+        }
     }
 }
 
