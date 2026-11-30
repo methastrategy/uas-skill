@@ -24,6 +24,12 @@ try {
   fs.mkdirSync(path.join(tmpHome, '.windsurf'), { recursive: true });
   fs.mkdirSync(path.join(tmpHome, '.hermes'), { recursive: true });
 
+  // Regression test: .gemini itself is a Junction pointing to an external directory (e.g., D:\WSL\.gemini)
+  const wslGemini = path.join(extraDir, 'wsl-gemini');
+  fs.mkdirSync(wslGemini, { recursive: true });
+  fs.writeFileSync(path.join(wslGemini, 'settings.json'), '{"ok":true}', 'utf8');
+  fs.symlinkSync(wslGemini, path.join(tmpHome, '.gemini'), 'junction');
+
   const installPs1 = path.join(repoRoot, 'scripts', 'install.ps1');
   const env = { ...process.env, UAS_TEST_HOME: tmpHome };
 
@@ -54,6 +60,9 @@ try {
 
   assert.ok(fs.existsSync(path.join(tmpHome, '.agents', 'rules', 'core-invariants.md')), 'Missing .agents/rules junction');
   assert.ok(fs.existsSync(path.join(tmpHome, '.gemini', 'config', 'skills', 'ship', 'SKILL.md')), 'Missing Antigravity skills junction');
+  assert.ok(fs.lstatSync(path.join(tmpHome, '.gemini')).isSymbolicLink(), '.gemini junction must be preserved');
+  assert.ok(fs.existsSync(path.join(wslGemini, 'settings.json')), 'Existing files inside .gemini junction target must be preserved');
+  assert.ok(fs.existsSync(path.join(wslGemini, 'AGENTS.md')), 'AGENTS.md must be written into .gemini junction target');
   assert.ok(fs.existsSync(path.join(tmpHome, '.claude', 'skills', 'test', 'SKILL.md')), 'Missing Claude skills junction');
   assert.ok(fs.existsSync(path.join(tmpHome, '.windsurf', 'skills', 'analyze', 'SKILL.md')), 'Missing Windsurf skills junction');
 

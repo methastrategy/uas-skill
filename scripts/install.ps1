@@ -62,15 +62,20 @@ function Move-ToBackup([string]$Path) {
 }
 
 function Ensure-Dir([string]$Path) {
+    if (Test-Path -LiteralPath $Path -PathType Container) {
+        return
+    }
     $entry = Get-Entry $Path
-    if ($entry -and (Test-ReparsePoint $entry)) {
-        if ($DryRun) { Write-Host "[DRY] replace link with dir: $Path"; return }
-        [IO.Directory]::Delete($Path, $false)
+    if ($entry) {
+        if ($DryRun) { Write-Host "[DRY] replace broken link or file with dir: $Path"; return }
+        if (Test-ReparsePoint $entry) {
+            [IO.Directory]::Delete($Path, $false)
+        } else {
+            Move-ToBackup $Path
+        }
     }
-    if (-not (Test-Path -LiteralPath $Path)) {
-        if ($DryRun) { Write-Host "[DRY] mkdir: $Path"; return }
-        [IO.Directory]::CreateDirectory($Path) | Out-Null
-    }
+    if ($DryRun) { Write-Host "[DRY] mkdir: $Path"; return }
+    [IO.Directory]::CreateDirectory($Path) | Out-Null
 }
 
 function Ensure-Junction([string]$LinkPath, [string]$TargetPath) {
