@@ -130,6 +130,7 @@ const requiredFiles = [
   'rules/adapters/OPENCLAW.md',
   'scripts/install.ps1',
   'scripts/install.sh',
+  'scripts/sync-hub.ps1',
   'scripts/cli.cjs',
   'templates/workspace-AGENTS.md',
   'templates/KNOWLEDGE_REGISTRY.md'
