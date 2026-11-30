@@ -20,9 +20,10 @@ try {
     'utf8'
   );
 
-  // Pre-create .windsurf and .hermes to verify conditional wiring
+  // Pre-create .windsurf, .hermes, and AppData/Local/hermes/skills to verify conditional wiring
   fs.mkdirSync(path.join(tmpHome, '.windsurf'), { recursive: true });
   fs.mkdirSync(path.join(tmpHome, '.hermes'), { recursive: true });
+  fs.mkdirSync(path.join(tmpHome, 'AppData', 'Local', 'hermes', 'skills'), { recursive: true });
 
   // Regression test: .gemini itself is a Junction pointing to an external directory (e.g., D:\WSL\.gemini)
   const wslGemini = path.join(extraDir, 'wsl-gemini');
@@ -72,6 +73,8 @@ try {
   assert.ok(fs.existsSync(path.join(wslGemini, 'AGENTS.md')), 'AGENTS.md must be written into .gemini junction target');
   assert.ok(fs.existsSync(path.join(tmpHome, '.claude', 'skills', 'test', 'SKILL.md')), 'Missing Claude skills junction');
   assert.ok(fs.existsSync(path.join(tmpHome, '.windsurf', 'skills', 'analyze', 'SKILL.md')), 'Missing Windsurf skills junction');
+  assert.ok(fs.existsSync(path.join(tmpHome, 'AppData', 'Local', 'hermes', 'skills', 'antigravity_skills', 'ship', 'SKILL.md')), 'Missing Hermes 1-hop skills junction');
+  assert.strictEqual(fs.lstatSync(path.join(tmpHome, 'AppData', 'Local', 'hermes', 'skills', 'antigravity_skills')).isSymbolicLink(), true, 'Hermes antigravity_skills must be a direct junction');
 
   const hubAgents = fs.readFileSync(path.join(tmpHome, '.agents', 'AGENTS.md'), 'utf8');
   const rootAgents = fs.readFileSync(path.join(tmpHome, 'AGENTS.md'), 'utf8');

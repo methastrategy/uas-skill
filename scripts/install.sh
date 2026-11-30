@@ -62,13 +62,35 @@ copy_file() {
   echo "[SYNC] $dst"
 }
 
+sync_skill_dir() {
+  local src="$1"
+  local dst="$2"
+  mkdir -p "$(dirname "$dst")"
+  if [[ -L "$dst" ]]; then
+    [[ "$UPDATE" -eq 1 ]] || { echo "[KEEP-LINK] $dst"; return; }
+    [[ "$DRY_RUN" -eq 1 ]] && { echo "[DRY] replace symlink with dir $dst"; return; }
+    rm -f "$dst"
+  elif [[ -d "$dst" && "$UPDATE" -eq 0 ]]; then
+    echo "[PRESENT-DIR] $dst"
+    return
+  fi
+  [[ "$DRY_RUN" -eq 1 ]] && { echo "[DRY] sync skill $dst <- $src"; return; }
+  mkdir -p "$dst"
+  if command -v rsync >/dev/null 2>&1; then
+    rsync -a --delete --exclude='.git' --exclude='node_modules' --exclude='.venv' --exclude='__pycache__' --exclude='.tmp' "$src/" "$dst/"
+  else
+    rm -rf "$dst" && mkdir -p "$dst" && cp -R "$src/." "$dst/"
+  fi
+  echo "[SYNC-SKILL] $dst <- $src"
+}
+
 if [[ "$SCOPE" == "project" ]]; then
   mkdir -p ".agents/skills"
   for d in "$SKILLS_SOURCE"/*; do
-    [[ -f "$d/SKILL.md" ]] && link_item "$d" ".agents/skills/$(basename "$d")"
+    [[ -f "$d/SKILL.md" ]] && sync_skill_dir "$d" ".agents/skills/$(basename "$d")"
   done
   for extra in "${EXTRA_SKILLS[@]:-}"; do
-    [[ -n "$extra" && -f "$extra/SKILL.md" ]] && link_item "$(cd "$extra" && pwd)" ".agents/skills/$(basename "$extra")"
+    [[ -n "$extra" && -f "$extra/SKILL.md" ]] && sync_skill_dir "$(cd "$extra" && pwd)" ".agents/skills/$(basename "$extra")"
   done
   [[ -f "AGENTS.md" ]] || copy_file "$TEMPLATES_SOURCE/workspace-AGENTS.md" "AGENTS.md"
   exit 0
@@ -79,10 +101,10 @@ HUB_SKILLS="$HUB_ROOT/skills"
 mkdir -p "$HUB_SKILLS"
 
 for d in "$SKILLS_SOURCE"/*; do
-  [[ -f "$d/SKILL.md" ]] && link_item "$d" "$HUB_SKILLS/$(basename "$d")"
+  [[ -f "$d/SKILL.md" ]] && sync_skill_dir "$d" "$HUB_SKILLS/$(basename "$d")"
 done
 for extra in "${EXTRA_SKILLS[@]:-}"; do
-  [[ -n "$extra" && -f "$extra/SKILL.md" ]] && link_item "$(cd "$extra" && pwd)" "$HUB_SKILLS/$(basename "$extra")"
+  [[ -n "$extra" && -f "$extra/SKILL.md" ]] && sync_skill_dir "$(cd "$extra" && pwd)" "$HUB_SKILLS/$(basename "$extra")"
 done
 link_item "$RULES_SOURCE" "$HUB_ROOT/rules"
 copy_file "$REPO_ROOT/AGENTS.md" "$HUB_ROOT/AGENTS.md"
@@ -109,6 +131,7 @@ for t in "${targets[@]}"; do
       ;;
     hermes)
       [[ -d "$HOME_BASE/.hermes" || "$TARGET" == "hermes" ]] && copy_file "$RULES_SOURCE/adapters/HERMES.md" "$HOME_BASE/.hermes/RULES.md"
+      [[ -d "$HOME_BASE/.hermes/skills" ]] && link_item "$HUB_SKILLS" "$HOME_BASE/.hermes/skills/antigravity_skills"
       ;;
     openclaw)
       copy_file "$RULES_SOURCE/adapters/OPENCLAW.md" "$HUB_ROOT/OPENCLAW.md"

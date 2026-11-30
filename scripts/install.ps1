@@ -308,6 +308,10 @@ foreach ($t in $targets) {
             $hermesLocal = Join-Path $localAppData 'hermes'
             if (Test-Path -LiteralPath $hermesLocal) {
                 Sync-File (Join-Path $rulesSource 'adapters\HERMES.md') (Join-Path $hermesLocal 'SOUL.md')
+                $hermesSkills = Join-Path $hermesLocal 'skills'
+                if (Test-Path -LiteralPath $hermesSkills -PathType Container) {
+                    Ensure-Junction (Join-Path $hermesSkills 'antigravity_skills') $hubSkills
+                }
             }
         }
         'openclaw' {
