@@ -76,10 +76,26 @@ sync_skill_dir() {
   fi
   [[ "$DRY_RUN" -eq 1 ]] && { echo "[DRY] sync skill $dst <- $src"; return; }
   mkdir -p "$dst"
+  # Keep plugin manifests in their source repositories so Codex can scan plain skills.
+  if [[ -e "$dst/.claude-plugin" || -L "$dst/.claude-plugin" ]]; then
+    local backup_parent="$(dirname "$(dirname "$dst")")/.plugin-metadata"
+    mkdir -p "$backup_parent"
+    local backup
+    backup="$(mktemp -d "$backup_parent/$(basename "$dst").XXXXXXXX")"
+    mv "$dst/.claude-plugin" "$backup/"
+  fi
   if command -v rsync >/dev/null 2>&1; then
-    rsync -a --delete --exclude='.git' --exclude='node_modules' --exclude='.venv' --exclude='__pycache__' --exclude='.tmp' "$src/" "$dst/"
+    rsync -a --delete --exclude='.git' --exclude='.claude-plugin' --exclude='node_modules' --exclude='.venv' --exclude='__pycache__' --exclude='.tmp' "$src/" "$dst/"
   else
-    rm -rf "$dst" && mkdir -p "$dst" && cp -R "$src/." "$dst/"
+    rm -rf "$dst"
+    mkdir -p "$dst"
+    (
+      shopt -s dotglob nullglob
+      for entry in "$src"/*; do
+        case "$(basename "$entry")" in .git|.claude-plugin|node_modules|.venv|__pycache__|.tmp) continue;; esac
+        cp -R "$entry" "$dst/"
+      done
+    )
   fi
   echo "[SYNC-SKILL] $dst <- $src"
 }

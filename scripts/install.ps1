@@ -149,7 +149,16 @@ function Sync-SkillDir([string]$DestDir, [string]$SourceDir) {
     if (-not (Test-Path -LiteralPath $DestDir -PathType Container)) {
         [IO.Directory]::CreateDirectory($DestDir) | Out-Null
     }
-    & robocopy $resolvedSource $DestDir /MIR /XD .git node_modules .venv __pycache__ .tmp /XF .DS_Store Thumbs.db /NFL /NDL /NJH /NJS /NP | Out-Null
+    # Codex treats a .claude-plugin directory as a plugin boundary and skips its SKILL.md.
+    $pluginMetadata = Join-Path $DestDir '.claude-plugin'
+    if (Get-Entry $pluginMetadata) {
+        $backupParent = Join-Path (Split-Path -Parent $parent) '.plugin-metadata'
+        $backup = Join-Path $backupParent ("$((Split-Path -Leaf $DestDir)).$([guid]::NewGuid().ToString('N'))")
+        Ensure-Dir $backupParent
+        Move-Item -LiteralPath $pluginMetadata -Destination $backup
+        Write-Host "[BACKUP] $pluginMetadata -> $backup"
+    }
+    & robocopy $resolvedSource $DestDir /MIR /XD .git .claude-plugin node_modules .venv __pycache__ .tmp /XF .DS_Store Thumbs.db /NFL /NDL /NJH /NJS /NP | Out-Null
     $rc = $LASTEXITCODE
     $global:LASTEXITCODE = 0
     if ($rc -ge 8) {

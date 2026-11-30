@@ -20,6 +20,13 @@ try {
     'utf8'
   );
 
+  const sourcePlugin = path.join(customSkill, '.claude-plugin');
+  fs.mkdirSync(sourcePlugin);
+  fs.writeFileSync(path.join(sourcePlugin, 'plugin.json'), '{"name":"custom-demo"}');
+  const legacyPlugin = path.join(tmpHome, '.agents', 'skills', 'custom-demo', '.claude-plugin');
+  fs.mkdirSync(legacyPlugin, { recursive: true });
+  fs.writeFileSync(path.join(legacyPlugin, 'plugin.json'), '{"name":"legacy-plugin"}');
+
   // Pre-create .windsurf, .hermes, and AppData/Local/hermes/skills to verify conditional wiring
   fs.mkdirSync(path.join(tmpHome, '.windsurf'), { recursive: true });
   fs.mkdirSync(path.join(tmpHome, '.hermes'), { recursive: true });
@@ -59,6 +66,12 @@ try {
     assert.ok(fs.existsSync(linkedSkillMd), `Missing linked skill: ${linkedSkillMd}`);
   }
 
+  assert.ok(fs.existsSync(path.join(sourcePlugin, 'plugin.json')), 'Source plugin manifest must survive');
+  assert.ok(!fs.existsSync(legacyPlugin), 'Installed skill must be visible outside a plugin boundary');
+  const metadataBackup = path.join(tmpHome, '.agents', '.plugin-metadata');
+  const [savedPlugin] = fs.readdirSync(metadataBackup);
+  assert.strictEqual(fs.readFileSync(path.join(metadataBackup, savedPlugin, 'plugin.json'), 'utf8'),
+    '{"name":"legacy-plugin"}', 'Legacy installed metadata must be preserved');
   assert.ok(fs.existsSync(path.join(tmpHome, '.agents', 'rules', 'core-invariants.md')), 'Missing .agents/rules junction');
   const geminiSkillsDir = path.join(tmpHome, '.gemini', 'config', 'skills');
   assert.ok(fs.existsSync(path.join(geminiSkillsDir, 'ship', 'SKILL.md')), 'Missing Antigravity skills junction');
