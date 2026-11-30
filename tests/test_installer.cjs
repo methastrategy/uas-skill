@@ -59,7 +59,14 @@ try {
   }
 
   assert.ok(fs.existsSync(path.join(tmpHome, '.agents', 'rules', 'core-invariants.md')), 'Missing .agents/rules junction');
-  assert.ok(fs.existsSync(path.join(tmpHome, '.gemini', 'config', 'skills', 'ship', 'SKILL.md')), 'Missing Antigravity skills junction');
+  const geminiSkillsDir = path.join(tmpHome, '.gemini', 'config', 'skills');
+  assert.ok(fs.existsSync(path.join(geminiSkillsDir, 'ship', 'SKILL.md')), 'Missing Antigravity skills junction');
+  const skillDirents = fs.readdirSync(geminiSkillsDir, { withFileTypes: true }).filter((d) => !d.name.startsWith('.'));
+  assert.strictEqual(skillDirents.length, expectedSkills.length + 1, 'Unexpected skill entry count in Antigravity skills');
+  for (const dirent of skillDirents) {
+    assert.strictEqual(dirent.isDirectory(), true, `Skill '${dirent.name}' must satisfy DirEntry.isDirectory() for Go/Rust/Node scanners`);
+    assert.strictEqual(dirent.isSymbolicLink(), false, `Skill '${dirent.name}' must not be a child ReparsePoint/symlink`);
+  }
   assert.ok(fs.lstatSync(path.join(tmpHome, '.gemini')).isSymbolicLink(), '.gemini junction must be preserved');
   assert.ok(fs.existsSync(path.join(wslGemini, 'settings.json')), 'Existing files inside .gemini junction target must be preserved');
   assert.ok(fs.existsSync(path.join(wslGemini, 'AGENTS.md')), 'AGENTS.md must be written into .gemini junction target');

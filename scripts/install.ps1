@@ -114,6 +114,50 @@ function Ensure-Junction([string]$LinkPath, [string]$TargetPath) {
     Write-Host "[LINK] $LinkPath -> $resolvedTarget" -ForegroundColor Green
 }
 
+function Sync-SkillDir([string]$DestDir, [string]$SourceDir) {
+    $resolvedSource = (Resolve-Path -LiteralPath $SourceDir).Path
+    $parent = Split-Path -Parent $DestDir
+    Ensure-Dir $parent
+
+    $entry = Get-Entry $DestDir
+    if ($entry) {
+        if (Test-ReparsePoint $entry) {
+            if (-not $Update) {
+                Write-Host "[KEEP-LINK] $DestDir"
+                return
+            }
+            if ($DryRun) { Write-Host "[DRY] replace junction with dir: $DestDir"; return }
+            [IO.Directory]::Delete($DestDir, $false)
+        } elseif ($entry.PSIsContainer) {
+            if (-not $Update) {
+                Write-Host "[PRESENT-DIR] $DestDir"
+                return
+            }
+        } else {
+            if (-not $Update) {
+                Write-Host "[KEEP] $DestDir"
+                return
+            }
+            Move-ToBackup $DestDir
+        }
+    }
+
+    if ($DryRun) {
+        Write-Host "[DRY] sync skill: $DestDir <- $resolvedSource"
+        return
+    }
+    if (-not (Test-Path -LiteralPath $DestDir -PathType Container)) {
+        [IO.Directory]::CreateDirectory($DestDir) | Out-Null
+    }
+    & robocopy $resolvedSource $DestDir /MIR /XD .git node_modules .venv __pycache__ .tmp /XF .DS_Store Thumbs.db /NFL /NDL /NJH /NJS /NP | Out-Null
+    $rc = $LASTEXITCODE
+    $global:LASTEXITCODE = 0
+    if ($rc -ge 8) {
+        throw "Robocopy failed for '$DestDir' with exit code $rc"
+    }
+    Write-Host "[SYNC-SKILL] $DestDir <- $resolvedSource" -ForegroundColor Green
+}
+
 function Sync-File([string]$SrcPath, [string]$DestPath) {
     $parent = Split-Path -Parent $DestPath
     Ensure-Dir $parent
@@ -185,7 +229,7 @@ if ($Scope -eq 'project') {
     $projSkills = Join-Path $projectRoot '.agents\skills'
     Ensure-Dir $projSkills
     foreach ($kv in $skillMap.GetEnumerator()) {
-        Ensure-Junction (Join-Path $projSkills $kv.Key) $kv.Value
+        Sync-SkillDir (Join-Path $projSkills $kv.Key) $kv.Value
     }
     $projAgents = Join-Path $projectRoot 'AGENTS.md'
     if (-not (Test-Path -LiteralPath $projAgents)) {
@@ -208,17 +252,21 @@ Ensure-Dir $hubRoot
 Ensure-Dir $hubSkills
 
 if (-not $Rollback) {
-    # Clean stale dangling junctions inside ~/.agents/skills when -Update is active
+    # Prune stale entries inside ~/.agents/skills when -Update is active
     if ($Update -and (Test-Path -LiteralPath $hubSkills)) {
         Get-ChildItem -LiteralPath $hubSkills -Force | ForEach-Object {
-            if ((Test-ReparsePoint $_) -and (-not $skillMap.Contains($_.Name))) {
-                if (-not $DryRun) { [IO.Directory]::Delete($_.FullName, $false) }
-                Write-Host "[PRUNE-LINK] $($_.FullName)" -ForegroundColor Yellow
+            if (-not $skillMap.Contains($_.Name)) {
+                if (Test-ReparsePoint $_) {
+                    if (-not $DryRun) { [IO.Directory]::Delete($_.FullName, $false) }
+                    Write-Host "[PRUNE-LINK] $($_.FullName)" -ForegroundColor Yellow
+                } else {
+                    Move-ToBackup $_.FullName
+                }
             }
         }
     }
     foreach ($kv in $skillMap.GetEnumerator()) {
-        Ensure-Junction (Join-Path $hubSkills $kv.Key) $kv.Value
+        Sync-SkillDir (Join-Path $hubSkills $kv.Key) $kv.Value
     }
     Ensure-Junction $hubRules $rulesSource
 }
