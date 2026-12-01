@@ -158,7 +158,13 @@ walkFiles(repoRoot, (full) => {
   if (!full.endsWith('.json')) return;
   jsonCount++;
   try {
-    JSON.parse(fs.readFileSync(full, 'utf8'));
+    const buf = fs.readFileSync(full);
+    if (buf.length >= 3 && buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) {
+      fail(`UTF-8 BOM detected in JSON: ${path.relative(repoRoot, full)}`);
+      jsonErrors++;
+      return;
+    }
+    JSON.parse(buf.toString('utf8'));
   } catch (err) {
     fail(`Invalid JSON: ${path.relative(repoRoot, full)} — ${err.message}`);
     jsonErrors++;
