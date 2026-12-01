@@ -15,6 +15,7 @@ param (
     [string]$Scope = 'global',
     [string[]]$ExtraSkillDirs = @(),
     [switch]$Update,
+    [switch]$RulesOnly,
     [switch]$Backup,
     [switch]$Rollback,
     [switch]$DryRun
@@ -235,10 +236,12 @@ foreach ($rawExtra in $ExtraSkillDirs) {
 
 if ($Scope -eq 'project') {
     $projectRoot = (Get-Location).ProviderPath
-    $projSkills = Join-Path $projectRoot '.agents\skills'
-    Ensure-Dir $projSkills
-    foreach ($kv in $skillMap.GetEnumerator()) {
-        Sync-SkillDir (Join-Path $projSkills $kv.Key) $kv.Value
+    if (-not $RulesOnly) {
+        $projSkills = Join-Path $projectRoot '.agents\skills'
+        Ensure-Dir $projSkills
+        foreach ($kv in $skillMap.GetEnumerator()) {
+            Sync-SkillDir (Join-Path $projSkills $kv.Key) $kv.Value
+        }
     }
     $projAgents = Join-Path $projectRoot 'AGENTS.md'
     if (-not (Test-Path -LiteralPath $projAgents)) {
@@ -261,21 +264,23 @@ Ensure-Dir $hubRoot
 Ensure-Dir $hubSkills
 
 if (-not $Rollback) {
-    # Prune stale entries inside ~/.agents/skills when -Update is active
-    if ($Update -and (Test-Path -LiteralPath $hubSkills)) {
-        Get-ChildItem -LiteralPath $hubSkills -Force | ForEach-Object {
-            if (-not $skillMap.Contains($_.Name)) {
-                if (Test-ReparsePoint $_) {
-                    if (-not $DryRun) { [IO.Directory]::Delete($_.FullName, $false) }
-                    Write-Host "[PRUNE-LINK] $($_.FullName)" -ForegroundColor Yellow
-                } else {
-                    Move-ToBackup $_.FullName
+    if (-not $RulesOnly) {
+        # Prune stale entries inside ~/.agents/skills when -Update is active
+        if ($Update -and (Test-Path -LiteralPath $hubSkills)) {
+            Get-ChildItem -LiteralPath $hubSkills -Force | ForEach-Object {
+                if (-not $skillMap.Contains($_.Name)) {
+                    if (Test-ReparsePoint $_) {
+                        if (-not $DryRun) { [IO.Directory]::Delete($_.FullName, $false) }
+                        Write-Host "[PRUNE-LINK] $($_.FullName)" -ForegroundColor Yellow
+                    } else {
+                        Move-ToBackup $_.FullName
+                    }
                 }
             }
         }
-    }
-    foreach ($kv in $skillMap.GetEnumerator()) {
-        Sync-SkillDir (Join-Path $hubSkills $kv.Key) $kv.Value
+        foreach ($kv in $skillMap.GetEnumerator()) {
+            Sync-SkillDir (Join-Path $hubSkills $kv.Key) $kv.Value
+        }
     }
     Ensure-Junction $hubRules $rulesSource
 }
@@ -343,4 +348,8 @@ foreach ($t in $targets) {
     }
 }
 
-Write-Host "`n[DONE] UAS Hub configured at $hubRoot ($($skillMap.Count) skills linked)." -ForegroundColor Green
+if ($RulesOnly) {
+    Write-Host "`n[DONE] UAS Hub rules & junctions synced at $hubRoot (skills preserved)." -ForegroundColor Green
+} else {
+    Write-Host "`n[DONE] UAS Hub configured at $hubRoot ($($skillMap.Count) skills linked)." -ForegroundColor Green
+}

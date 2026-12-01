@@ -104,7 +104,25 @@ try {
   assert.strictEqual(hermesSoul, hermesRules, 'Hermes active SOUL.md must match its adapter rules');
   for (const [client, rules] of [['Codex', codexAgents], ['Hermes', hermesSoul], ['Antigravity', geminiRules]]) {
     assert.match(rules, /Same-Chat Continuation/, `${client} must receive the continuation rule`);
+    assert.match(rules, /Visual Formatting/, `${client} must receive visual formatting rules`);
   }
+  assert.match(codexAgents, /Clickable File Links/, 'Codex AGENTS.md must include clickable file link discipline');
+
+  // Verify -RulesOnly syncs rules cleanly without pruning existing standalone skills
+  execFileSync(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-ExecutionPolicy', 'Bypass',
+      '-File', installPs1,
+      '-Scope', 'global',
+      '-Target', 'codex',
+      '-Update',
+      '-RulesOnly'
+    ],
+    { env, encoding: 'utf8', stdio: 'pipe' }
+  );
+  assert.ok(fs.existsSync(path.join(tmpHome, '.agents', 'skills', 'custom-demo', 'SKILL.md')), '-RulesOnly must preserve existing standalone skills without pruning');
 
   // Verify upgraded telemetry.py --scan
   const telemetryPy = path.join(repoRoot, 'skills', 'tokens', 'scripts', 'telemetry.py');

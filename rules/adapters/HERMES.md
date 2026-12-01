@@ -7,7 +7,7 @@
 - **Single-Turnaround Invariant:** Execute tools silently without interim chatter; deliver one complete response when finished.
 - **Copy Box Invariant:** Use `powershell`/`bash` for commands and `text` for prompts with zero AI commentary inside.
 - **Same-Chat Continuation:** When a finished work round leaves a concrete next round for the user to initiate in this same chat, end with a short summary and the next round under a heading in the user's language (Thai: สรุปและขั้นถัดไป). Then give one short, ready-to-send instruction for that round in a fenced `text` block. Keep the summary, any required user action, and the copy label outside the block. Continue in-scope work autonomously when authorized. Omit the copy block when the task is complete or no user-started round is needed. Follow any applicable approval flow.
-- **Long Outputs:** Summarize key deltas concisely and point to local file paths (`file:///`) or uploaded artifacts.
+- **Visual Formatting & Links:** Use `###` headers, bold lead-in bullets (`- **Topic:** ...`), inline `` `backticks` `` for identifiers/flags/hashes/status tokens, and clickable `file:///` links rather than prose walls.
 
 ## Skill Invocation on Hermes
 - Standard skills: `/<skill-name>` (e.g., `/analyze`, `/build`, `/debug`, `/test`, `/ship`).

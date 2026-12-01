@@ -10,6 +10,7 @@ TEMPLATES_SOURCE="$REPO_ROOT/templates"
 TARGET="all"
 SCOPE="global"
 UPDATE=0
+RULES_ONLY=0
 DRY_RUN=0
 EXTRA_SKILLS=()
 
@@ -19,6 +20,7 @@ while [[ $# -gt 0 ]]; do
     --scope|-s) SCOPE="$2"; shift 2 ;;
     --extra-skill) EXTRA_SKILLS+=("$2"); shift 2 ;;
     --update|-u) UPDATE=1; shift ;;
+    --rules-only) RULES_ONLY=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     *) echo "Unknown arg: $1" >&2; exit 1 ;;
   esac
@@ -101,13 +103,15 @@ sync_skill_dir() {
 }
 
 if [[ "$SCOPE" == "project" ]]; then
-  mkdir -p ".agents/skills"
-  for d in "$SKILLS_SOURCE"/*; do
-    [[ -f "$d/SKILL.md" ]] && sync_skill_dir "$d" ".agents/skills/$(basename "$d")"
-  done
-  for extra in "${EXTRA_SKILLS[@]:-}"; do
-    [[ -n "$extra" && -f "$extra/SKILL.md" ]] && sync_skill_dir "$(cd "$extra" && pwd)" ".agents/skills/$(basename "$extra")"
-  done
+  if [[ "$RULES_ONLY" -eq 0 ]]; then
+    mkdir -p ".agents/skills"
+    for d in "$SKILLS_SOURCE"/*; do
+      [[ -f "$d/SKILL.md" ]] && sync_skill_dir "$d" ".agents/skills/$(basename "$d")"
+    done
+    for extra in "${EXTRA_SKILLS[@]:-}"; do
+      [[ -n "$extra" && -f "$extra/SKILL.md" ]] && sync_skill_dir "$(cd "$extra" && pwd)" ".agents/skills/$(basename "$extra")"
+    done
+  fi
   [[ -f "AGENTS.md" ]] || copy_file "$TEMPLATES_SOURCE/workspace-AGENTS.md" "AGENTS.md"
   exit 0
 fi
@@ -116,12 +120,14 @@ HUB_ROOT="$HOME_BASE/.agents"
 HUB_SKILLS="$HUB_ROOT/skills"
 mkdir -p "$HUB_SKILLS"
 
-for d in "$SKILLS_SOURCE"/*; do
-  [[ -f "$d/SKILL.md" ]] && sync_skill_dir "$d" "$HUB_SKILLS/$(basename "$d")"
-done
-for extra in "${EXTRA_SKILLS[@]:-}"; do
-  [[ -n "$extra" && -f "$extra/SKILL.md" ]] && sync_skill_dir "$(cd "$extra" && pwd)" "$HUB_SKILLS/$(basename "$extra")"
-done
+if [[ "$RULES_ONLY" -eq 0 ]]; then
+  for d in "$SKILLS_SOURCE"/*; do
+    [[ -f "$d/SKILL.md" ]] && sync_skill_dir "$d" "$HUB_SKILLS/$(basename "$d")"
+  done
+  for extra in "${EXTRA_SKILLS[@]:-}"; do
+    [[ -n "$extra" && -f "$extra/SKILL.md" ]] && sync_skill_dir "$(cd "$extra" && pwd)" "$HUB_SKILLS/$(basename "$extra")"
+  done
+fi
 link_item "$RULES_SOURCE" "$HUB_ROOT/rules"
 copy_file "$REPO_ROOT/AGENTS.md" "$HUB_ROOT/AGENTS.md"
 
