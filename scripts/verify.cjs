@@ -75,7 +75,8 @@ for (const s of skills) {
     log('WARN', `'${s.name}/SKILL.md' is ${content.length} chars (>18,000 compaction-safety budget)`);
     compactionWarns++;
   }
-  const refMatches = [...content.matchAll(/references\/([a-zA-Z0-9_\-\.]+\.(?:md|mqh|json))/g)];
+  const contentNoFence = content.replace(/```[\s\S]*?```/g, '');
+  const refMatches = [...contentNoFence.matchAll(/references\/([a-zA-Z0-9_\-\.]+\.(?:md|mqh|json))/g)];
   const referencedFiles = new Set();
   for (const m of refMatches) {
     referencedFiles.add(m[1]);
@@ -85,7 +86,7 @@ for (const s of skills) {
       refErrors++;
     }
   }
-  const scriptMatches = [...content.matchAll(/scripts\/([a-zA-Z0-9_\-\.]+\.(?:py|js|cjs|sh|ps1))/g)];
+  const scriptMatches = [...contentNoFence.matchAll(/scripts\/([a-zA-Z0-9_\-\.]+\.(?:py|js|cjs|sh|ps1))/g)];
   for (const m of scriptMatches) {
     const scriptFile = path.join(skillRoot, 'scripts', m[1]);
     if (!fs.existsSync(scriptFile)) {
@@ -93,7 +94,7 @@ for (const s of skills) {
       refErrors++;
     }
   }
-  if (/(?:python3?|node|bash|pwsh|uv\s+run)\s+scripts\/[a-zA-Z0-9_.-]+/.test(content)) {
+  if (/(?:python3?|node|bash|pwsh|uv\s+run)\s+scripts\/[a-zA-Z0-9_.-]+/.test(contentNoFence)) {
     fail(`Bare CWD script invocation in '${s.name}/SKILL.md' (qualify with <skill_dir>/scripts/...)`);
     refErrors++;
   }
@@ -104,7 +105,7 @@ for (const s of skills) {
     for (const rn of refEntries) {
       if (!rn.endsWith('.md')) continue;
       const refContent = fs.readFileSync(path.join(refsDir, rn), 'utf8');
-      const strippedRef = refContent.replace(/```[\s\S]*?```/g, '').replace(/`[^`]+`/g, '');
+      const strippedRef = refContent.replace(/```[\s\S]*?```/g, '').replace(/(\[`[^`\r\n]+`\]\([^)]+\))|`[^`]+`/g, '$1');
       const mdLinks = [...strippedRef.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)];
       for (const lm of mdLinks) {
         const rawTarget = lm[1].trim();
