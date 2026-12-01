@@ -98,6 +98,14 @@ try {
   assert.strictEqual(codexAgents, hubAgents, 'Codex AGENTS.md must match ~/.agents/AGENTS.md');
   assert.ok(claudeMd.includes('@~/.agents/AGENTS.md'), 'CLAUDE.md must @import ~/.agents/AGENTS.md');
 
+  const hermesRules = fs.readFileSync(path.join(tmpHome, '.hermes', 'RULES.md'), 'utf8');
+  const hermesSoul = fs.readFileSync(path.join(tmpHome, 'AppData', 'Local', 'hermes', 'SOUL.md'), 'utf8');
+  const geminiRules = fs.readFileSync(path.join(wslGemini, 'GEMINI.md'), 'utf8');
+  assert.strictEqual(hermesSoul, hermesRules, 'Hermes active SOUL.md must match its adapter rules');
+  for (const [client, rules] of [['Codex', codexAgents], ['Hermes', hermesSoul], ['Antigravity', geminiRules]]) {
+    assert.match(rules, /Same-Chat Continuation/, `${client} must receive the continuation rule`);
+  }
+
   // Verify upgraded telemetry.py --scan
   const telemetryPy = path.join(repoRoot, 'skills', 'tokens', 'scripts', 'telemetry.py');
   const scanOut = execFileSync('python', [telemetryPy, '--scan', repoRoot, '--json'], { encoding: 'utf8' });
