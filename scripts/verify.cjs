@@ -93,13 +93,14 @@ for (const s of skills) {
       refErrors++;
     }
   }
-  if (/(?:python3?|node|bash|pwsh)\s+scripts\/[a-zA-Z0-9_.-]+/.test(content)) {
+  if (/(?:python3?|node|bash|pwsh|uv\s+run)\s+scripts\/[a-zA-Z0-9_.-]+/.test(content)) {
     fail(`Bare CWD script invocation in '${s.name}/SKILL.md' (qualify with <skill_dir>/scripts/...)`);
     refErrors++;
   }
   const refsDir = path.join(skillRoot, 'references');
   if (fs.existsSync(refsDir)) {
     const refEntries = fs.readdirSync(refsDir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);
+    const adj = new Map();
     for (const rn of refEntries) {
       if (!rn.endsWith('.md')) continue;
       const refContent = fs.readFileSync(path.join(refsDir, rn), 'utf8');
@@ -115,13 +116,24 @@ for (const s of skills) {
           fail(`Broken relative link in '${s.name}/references/${rn}' -> '${rawTarget}'`);
           refErrors++;
         } else if (path.dirname(resolved) === refsDir) {
-          referencedFiles.add(path.basename(resolved));
+          if (!adj.has(rn)) adj.set(rn, []);
+          adj.get(rn).push(path.basename(resolved));
+        }
+      }
+    }
+    const queue = [...referencedFiles];
+    while (queue.length > 0) {
+      const cur = queue.shift();
+      for (const nxt of (adj.get(cur) || [])) {
+        if (!referencedFiles.has(nxt)) {
+          referencedFiles.add(nxt);
+          queue.push(nxt);
         }
       }
     }
     for (const rn of refEntries) {
       if (!referencedFiles.has(rn)) {
-        fail(`Orphan reference file in '${s.name}/references/${rn}' (not linked from SKILL.md or active references)`);
+        fail(`Orphan reference file in '${s.name}/references/${rn}' (not reachable from SKILL.md)`);
         refErrors++;
       }
     }

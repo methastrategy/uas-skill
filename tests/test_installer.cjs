@@ -144,6 +144,15 @@ try {
   );
   assert.strictEqual(fs.readFileSync(preservedFile, 'utf8'), 'sentinel-content', '-SkipSkills must preserve skipped skill without overwriting or pruning');
 
+  // Verify cli.cjs forwards --rules-only and --skip-skills cleanly
+  const cliJs = path.join(repoRoot, 'scripts', 'cli.cjs');
+  execFileSync(
+    process.execPath,
+    [cliJs, 'install', '--scope', 'global', '--target', 'codex', '--update', '--rules-only', '--skip-skills', 'preserved-external'],
+    { env, encoding: 'utf8', stdio: 'pipe' }
+  );
+  assert.strictEqual(fs.readFileSync(preservedFile, 'utf8'), 'sentinel-content', 'cli.cjs --skip-skills + --rules-only must preserve skipped skill');
+
   // Verify upgraded telemetry.py --scan
   const telemetryPy = path.join(repoRoot, 'skills', 'tokens', 'scripts', 'telemetry.py');
   const scanOut = execFileSync('python', [telemetryPy, '--scan', repoRoot, '--json'], { encoding: 'utf8' });

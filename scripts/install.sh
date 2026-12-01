@@ -13,18 +13,34 @@ UPDATE=0
 RULES_ONLY=0
 DRY_RUN=0
 EXTRA_SKILLS=()
+SKIP_SKILLS=()
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --target|-t) TARGET="$2"; shift 2 ;;
     --scope|-s) SCOPE="$2"; shift 2 ;;
     --extra-skill) EXTRA_SKILLS+=("$2"); shift 2 ;;
+    --skip-skills)
+      IFS=',' read -r -a _skip_parts <<< "$2"
+      for _s in "${_skip_parts[@]}"; do
+        [[ -n "$_s" ]] && SKIP_SKILLS+=("$_s")
+      done
+      shift 2
+      ;;
     --update|-u) UPDATE=1; shift ;;
     --rules-only) RULES_ONLY=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     *) echo "Unknown arg: $1" >&2; exit 1 ;;
   esac
 done
+
+is_skipped_skill() {
+  local name="${1,,}" s
+  for s in "${SKIP_SKILLS[@]:-}"; do
+    [[ -n "$s" && "${s,,}" == "$name" ]] && return 0
+  done
+  return 1
+}
 
 HOME_BASE="${UAS_TEST_HOME:-$HOME}"
 
@@ -106,10 +122,24 @@ if [[ "$SCOPE" == "project" ]]; then
   if [[ "$RULES_ONLY" -eq 0 ]]; then
     mkdir -p ".agents/skills"
     for d in "$SKILLS_SOURCE"/*; do
-      [[ -f "$d/SKILL.md" ]] && sync_skill_dir "$d" ".agents/skills/$(basename "$d")"
+      if [[ -f "$d/SKILL.md" ]]; then
+        name="$(basename "$d")"
+        if is_skipped_skill "$name"; then
+          [[ -e ".agents/skills/$name" ]] && echo "[SKIP-PRESERVE] .agents/skills/$name"
+        else
+          sync_skill_dir "$d" ".agents/skills/$name"
+        fi
+      fi
     done
     for extra in "${EXTRA_SKILLS[@]:-}"; do
-      [[ -n "$extra" && -f "$extra/SKILL.md" ]] && sync_skill_dir "$(cd "$extra" && pwd)" ".agents/skills/$(basename "$extra")"
+      if [[ -n "$extra" && -f "$extra/SKILL.md" ]]; then
+        name="$(basename "$extra")"
+        if is_skipped_skill "$name"; then
+          [[ -e ".agents/skills/$name" ]] && echo "[SKIP-PRESERVE] .agents/skills/$name"
+        else
+          sync_skill_dir "$(cd "$extra" && pwd)" ".agents/skills/$name"
+        fi
+      fi
     done
   fi
   [[ -f "AGENTS.md" ]] || copy_file "$TEMPLATES_SOURCE/workspace-AGENTS.md" "AGENTS.md"
@@ -122,10 +152,24 @@ mkdir -p "$HUB_SKILLS"
 
 if [[ "$RULES_ONLY" -eq 0 ]]; then
   for d in "$SKILLS_SOURCE"/*; do
-    [[ -f "$d/SKILL.md" ]] && sync_skill_dir "$d" "$HUB_SKILLS/$(basename "$d")"
+    if [[ -f "$d/SKILL.md" ]]; then
+      name="$(basename "$d")"
+      if is_skipped_skill "$name"; then
+        [[ -e "$HUB_SKILLS/$name" ]] && echo "[SKIP-PRESERVE] $HUB_SKILLS/$name"
+      else
+        sync_skill_dir "$d" "$HUB_SKILLS/$name"
+      fi
+    fi
   done
   for extra in "${EXTRA_SKILLS[@]:-}"; do
-    [[ -n "$extra" && -f "$extra/SKILL.md" ]] && sync_skill_dir "$(cd "$extra" && pwd)" "$HUB_SKILLS/$(basename "$extra")"
+    if [[ -n "$extra" && -f "$extra/SKILL.md" ]]; then
+      name="$(basename "$extra")"
+      if is_skipped_skill "$name"; then
+        [[ -e "$HUB_SKILLS/$name" ]] && echo "[SKIP-PRESERVE] $HUB_SKILLS/$name"
+      else
+        sync_skill_dir "$(cd "$extra" && pwd)" "$HUB_SKILLS/$name"
+      fi
+    fi
   done
 fi
 link_item "$RULES_SOURCE" "$HUB_ROOT/rules"
