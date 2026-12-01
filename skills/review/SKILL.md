@@ -56,7 +56,8 @@ Execute a comprehensive, evidence-backed inspection across correctness, security
 - Check complete surface states: Loading, Error, Empty, and Disabled.
 
 ### 4. Architectural Health
-- Flag shallow modules, circular dependencies, leaky abstractions, and unnecessary third-party bloat.
+- Flag shallow modules, circular dependencies, leaky abstractions, and unnecessary third-party bloat (`ponytail-review`).
+- **Destructive Boundary Guard (`careful`/`guard`):** Verify irreversible operations (deletions, schema drops, force pushes, external writes) require explicit confirmation or dry-run gates.
 - Verify release-blocking compliance artifacts (manifests, permissions, environment config separation) before shipping.
 
 ---
@@ -64,4 +65,5 @@ Execute a comprehensive, evidence-backed inspection across correctness, security
 ## Output & Post-Flight Reflection
 
 1. Present findings ranked by severity (**Critical / Warning / Improvement**) with exact `file:line` references, empirical command output, and concrete fix diffs.
-2. When a non-obvious defect pattern is confirmed, distill the lesson as a Fact Tuple into `KNOWLEDGE_REGISTRY.md`.
+2. **Receiving Review Feedback (`receiving-code-review`):** Treat external/reviewer suggestions technically rather than performatively — verify claims against live code and tests before accepting or pushing back with evidence.
+3. When a non-obvious defect pattern is confirmed, distill the lesson as a Fact Tuple into `KNOWLEDGE_REGISTRY.md`.

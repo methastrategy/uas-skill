@@ -128,5 +128,5 @@ Minimize concepts touched, not lines changed. A 200-line diff inside the owning 
 
 ## Going deeper
 
-- **Deepening a cluster given its dependencies**, see [DEEPENING.md](DEEPENING.md): dependency categories, seam discipline, and replace-don't-layer testing.
-- **Exploring alternative interfaces**, see [DESIGN-IT-TWICE.md](DESIGN-IT-TWICE.md): spin up parallel sub-agents to design the interface several radically different ways, then compare on depth, locality, and seam placement.
+- **Deepening a cluster given its dependencies**, see [deep-module-implementation.md](../../build/references/deep-module-implementation.md): dependency categories, seam discipline, and replace-don't-layer testing.
+- **Exploring alternative interfaces**, see [tradeoff-matrix.md](tradeoff-matrix.md): spin up parallel sub-agents to design the interface several radically different ways, then compare on depth, locality, and seam placement.

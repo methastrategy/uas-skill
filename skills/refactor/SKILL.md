@@ -49,4 +49,5 @@ When refactoring algorithmic hot paths or porting logic:
 ## Operating Rules
 
 - Do not alter external APIs, parameter contracts, or business outputs unless explicitly requested.
+- **Debt Paydown (`ponytail-debt`):** Prioritize deleting dead code, flattening shallow pass-through wrappers, and collapsing duplicated branches (measuring net negative LOC where possible without obscuring clarity).
 - When a refactored pipeline fails with a missing dependency, verify which interpreter/environment holds the package before assuming the code broke.

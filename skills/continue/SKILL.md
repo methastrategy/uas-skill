@@ -9,6 +9,7 @@ Safely resume paused or handed-off tasks by reconciling recorded handoff state a
 
 ## Reference Map
 - `references/handoff-format.md` — Canonical handoff packet schema
+- `references/dynamic-memory-consolidation.md` — Three-layer memory consolidation & auto-compaction protocol
 
 ---
 

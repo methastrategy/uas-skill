@@ -124,6 +124,26 @@ try {
   );
   assert.ok(fs.existsSync(path.join(tmpHome, '.agents', 'skills', 'custom-demo', 'SKILL.md')), '-RulesOnly must preserve existing standalone skills without pruning');
 
+  // Verify -SkipSkills preserves pre-existing skill contents without overwriting or pruning
+  const preservedDir = path.join(tmpHome, '.agents', 'skills', 'preserved-external');
+  fs.mkdirSync(preservedDir, { recursive: true });
+  const preservedFile = path.join(preservedDir, 'SKILL.md');
+  fs.writeFileSync(preservedFile, 'sentinel-content', 'utf8');
+  execFileSync(
+    'powershell.exe',
+    [
+      '-NoProfile',
+      '-ExecutionPolicy', 'Bypass',
+      '-File', installPs1,
+      '-Scope', 'global',
+      '-Target', 'all',
+      '-Update',
+      '-SkipSkills', 'preserved-external'
+    ],
+    { env, encoding: 'utf8', stdio: 'pipe' }
+  );
+  assert.strictEqual(fs.readFileSync(preservedFile, 'utf8'), 'sentinel-content', '-SkipSkills must preserve skipped skill without overwriting or pruning');
+
   // Verify upgraded telemetry.py --scan
   const telemetryPy = path.join(repoRoot, 'skills', 'tokens', 'scripts', 'telemetry.py');
   const scanOut = execFileSync('python', [telemetryPy, '--scan', repoRoot, '--json'], { encoding: 'utf8' });

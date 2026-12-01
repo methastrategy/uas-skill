@@ -68,7 +68,7 @@ rea project-managed-application-graph <wrapped.json> --format json > graph.json
 - วิธีอ่านให้ได้ insight: สร้าง map `node_id → observations[0].label` แล้ว BFS ตาม `calls` จาก method เป้าหมายลึก 2–3 ชั้น. ชั้น 1 มักเป็น property getter (`get_IsSrcPMCoor`, `get_UseGeoidModel`) ซึ่งจริง ๆ คือ flag/config ที่บอกโหมดการทำงาน; ตัวคณิตศาสตร์จริงมักอยู่คนละ assembly — สังเกตจาก `pinvoke_imports: 0` และชื่อ type ภายนอก (`Matrix.ComputeDetGauss`, `InvertGaussJordan`, `EllipsoidParams`) แล้วค่อยเปิด DLL ตัวนั้นต่อ
 - IL anchors (`il_offset`, `opcode`, `operand`) พอสำหรับ reconstruct control flow เมื่อไม่มี decompiler; ใช้ `import-managed-reconstruction` เมื่อมี output จาก decompiler ภายนอก
 - Metadata token เป็น build-local — ทุกข้อสรุปต้องอ้างคู่กับ `sha256` และ `mvid` ของ artefact เดียวกันเสมอ
-- Evidence identity เปลี่ยนตั้งแต่รุ่น 6.6 (เพิ่ม `analysis_profile`, `relationship_coverage`) — bundle เก่าจะถูกปฏิเสธเป็น integrity mismatch. **เก็บ observation ใหม่ ไม่ใช่พยายาม migrate**
+- Evidence identity เปลี่ยนตั้งแต่รุ่น 6.6+ (เพิ่ม `analysis_profile`, `relationship_coverage`; ตรวจสอบกับ `rea-agents 7.0.0`+) — bundle เก่าจะถูกปฏิเสธเป็น integrity mismatch. **เก็บ observation ใหม่ ไม่ใช่พยายาม migrate**
 
 ---
 

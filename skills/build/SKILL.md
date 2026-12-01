@@ -52,7 +52,7 @@ Deliver complete vertical slices for the requested scope:
 ### 2. Vertical-Slice Red-Green-Refactor Loop
 1. **Red:** Write or update unit/integration tests at the public seam and run them to confirm the expected failure.
 2. **Green:** Implement the minimal production code required to pass the seam tests.
-3. **Refactor:** Encapsulate internal complexity behind a clean, narrow public interface (Deep Module) and re-run tests.
+3. **Refactor & Net-Complexity Check (`ponytail-gain`):** Encapsulate internal complexity behind a clean, narrow public interface (Deep Module), prefer net-zero or negative LOC growth where helpers already exist, and re-run tests. When independent seams must be built in parallel, isolate each subagent to disjoint target files and verify integration at the boundary.
 
 ### 3. Pre-Flight Radar & Verification Gate
 Before concluding work:

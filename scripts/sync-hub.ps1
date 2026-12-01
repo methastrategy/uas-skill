@@ -9,6 +9,7 @@
 [CmdletBinding(PositionalBinding = $false)]
 param (
     [string[]]$ExtraSkillDirs = @(),
+    [string[]]$SkipSkills = @(),
     [switch]$NoSiblings,
     [switch]$DryRun
 )
@@ -22,6 +23,14 @@ if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) {
     throw "Installer not found: $installer"
 }
 
+$skipSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($raw in $SkipSkills) {
+    foreach ($part in ($raw -split ',')) {
+        $trimmed = $part.Trim()
+        if ($trimmed) { [void]$skipSet.Add($trimmed) }
+    }
+}
+
 $extraList = [System.Collections.Generic.List[string]]::new()
 $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
@@ -30,6 +39,8 @@ function Add-ExtraSkill([string]$Candidate) {
     if (-not $trimmed) { return }
     if (-not (Test-Path -LiteralPath (Join-Path $trimmed 'SKILL.md') -PathType Leaf)) { return }
     $resolved = (Resolve-Path -LiteralPath $trimmed).Path
+    $leaf = Split-Path -Leaf $resolved
+    if ($skipSet.Contains($leaf)) { return }
     if ($seen.Add($resolved)) {
         [void]$extraList.Add($resolved)
     }
@@ -65,6 +76,9 @@ if ($DryRun) {
 }
 if ($extraList.Count -gt 0) {
     $params.ExtraSkillDirs = ($extraList -join ',')
+}
+if ($skipSet.Count -gt 0) {
+    $params.SkipSkills = ($skipSet -join ',')
 }
 
 & $installer @params

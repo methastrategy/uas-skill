@@ -30,7 +30,7 @@ Prioritize the highest-probability probe ($P \ge 0.80$) at the exact seam where 
 ## Execution Protocol
 
 1. **Isolate & Reproduce:** Establish a minimal, deterministic failing test or reproduction command before editing production code.
-2. **Trace Execution:** Inspect actual inputs, intermediate state, and outputs to locate the exact point of divergence.
+2. **Trace Execution (`systematic-debugging`):** Inspect actual inputs, intermediate state, and outputs across each component/process boundary to locate the exact point of divergence before proposing fixes.
 3. **Identify Root Cause:** Explain the structural, logical, or data condition causing the defect.
 4. **Apply Permanent Fix:** Fix the root cause cleanly at the source with the smallest complete diff.
 5. **Verify & Pin Regression:** Run the reproduction test (now passing) plus surrounding regression tests and report verbatim output.

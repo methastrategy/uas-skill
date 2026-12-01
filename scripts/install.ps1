@@ -14,6 +14,7 @@ param (
     [ValidateSet('global', 'project')]
     [string]$Scope = 'global',
     [string[]]$ExtraSkillDirs = @(),
+    [string[]]$SkipSkills = @(),
     [switch]$Update,
     [switch]$RulesOnly,
     [switch]$Backup,
@@ -214,9 +215,18 @@ function Sync-File([string]$SrcPath, [string]$DestPath) {
     Write-Host "[INSTALL] $DestPath" -ForegroundColor Green
 }
 
-# Collect skill folders: uas-skill/skills/* + valid ExtraSkillDirs
+# Collect skill folders: uas-skill/skills/* + valid ExtraSkillDirs (excluding -SkipSkills)
+$skipSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($rawSkip in $SkipSkills) {
+    foreach ($part in ($rawSkip -split ',')) {
+        $trimmed = $part.Trim()
+        if ($trimmed) { [void]$skipSet.Add($trimmed) }
+    }
+}
+
 $skillMap = [ordered]@{}
 Get-ChildItem -LiteralPath $skillsSource -Directory | Sort-Object Name | ForEach-Object {
+    if ($skipSet.Contains($_.Name)) { return }
     if (Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') -PathType Leaf) {
         $skillMap[$_.Name] = $_.FullName
     }
@@ -227,7 +237,9 @@ foreach ($rawExtra in $ExtraSkillDirs) {
         if (-not $extra) { continue }
         if (Test-Path -LiteralPath (Join-Path $extra 'SKILL.md') -PathType Leaf) {
             $leaf = Split-Path -Leaf (Resolve-Path -LiteralPath $extra).Path
-            $skillMap[$leaf] = (Resolve-Path -LiteralPath $extra).Path
+            if (-not $skipSet.Contains($leaf)) {
+                $skillMap[$leaf] = (Resolve-Path -LiteralPath $extra).Path
+            }
         } else {
             Write-Warning "Skipping ExtraSkillDir without SKILL.md: $extra"
         }
@@ -265,9 +277,13 @@ Ensure-Dir $hubSkills
 
 if (-not $Rollback) {
     if (-not $RulesOnly) {
-        # Prune stale entries inside ~/.agents/skills when -Update is active
+        # Prune stale entries inside ~/.agents/skills when -Update is active (preserving -SkipSkills)
         if ($Update -and (Test-Path -LiteralPath $hubSkills)) {
             Get-ChildItem -LiteralPath $hubSkills -Force | ForEach-Object {
+                if ($skipSet.Contains($_.Name)) {
+                    Write-Host "[SKIP-PRESERVE] $($_.FullName)" -ForegroundColor DarkYellow
+                    return
+                }
                 if (-not $skillMap.Contains($_.Name)) {
                     if (Test-ReparsePoint $_) {
                         if (-not $DryRun) { [IO.Directory]::Delete($_.FullName, $false) }

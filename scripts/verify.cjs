@@ -65,13 +65,20 @@ for (const s of skills) {
 }
 if (fmErrors === 0) log('PASS', `Frontmatter hygiene verified across ${skills.length} skills`);
 
-// 3. Reference & script integrity inside each skill (zero dangling links)
+// 3. Reference & script integrity inside each skill (zero dangling links, zero orphans, CWD-safe scripts)
 let refErrors = 0;
+let compactionWarns = 0;
 for (const s of skills) {
   const skillRoot = path.join(skillsDir, s.name);
   const content = fs.readFileSync(path.join(skillRoot, 'SKILL.md'), 'utf8');
-  const refMatches = [...content.matchAll(/references\/([a-zA-Z0-9_\-\.]+\.md)/g)];
+  if (content.length > 18000) {
+    log('WARN', `'${s.name}/SKILL.md' is ${content.length} chars (>18,000 compaction-safety budget)`);
+    compactionWarns++;
+  }
+  const refMatches = [...content.matchAll(/references\/([a-zA-Z0-9_\-\.]+\.(?:md|mqh|json))/g)];
+  const referencedFiles = new Set();
   for (const m of refMatches) {
+    referencedFiles.add(m[1]);
     const refFile = path.join(skillRoot, 'references', m[1]);
     if (!fs.existsSync(refFile)) {
       fail(`Dangling reference in '${s.name}/SKILL.md' -> 'references/${m[1]}'`);
@@ -86,8 +93,41 @@ for (const s of skills) {
       refErrors++;
     }
   }
+  if (/(?:python3?|node|bash|pwsh)\s+scripts\/[a-zA-Z0-9_.-]+/.test(content)) {
+    fail(`Bare CWD script invocation in '${s.name}/SKILL.md' (qualify with <skill_dir>/scripts/...)`);
+    refErrors++;
+  }
+  const refsDir = path.join(skillRoot, 'references');
+  if (fs.existsSync(refsDir)) {
+    const refEntries = fs.readdirSync(refsDir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name);
+    for (const rn of refEntries) {
+      if (!rn.endsWith('.md')) continue;
+      const refContent = fs.readFileSync(path.join(refsDir, rn), 'utf8');
+      const strippedRef = refContent.replace(/```[\s\S]*?```/g, '').replace(/`[^`]+`/g, '');
+      const mdLinks = [...strippedRef.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)];
+      for (const lm of mdLinks) {
+        const rawTarget = lm[1].trim();
+        if (/^(?:https?:|mailto:|file:|#)/i.test(rawTarget)) continue;
+        const cleanTarget = rawTarget.split('#')[0];
+        if (!cleanTarget) continue;
+        const resolved = path.resolve(refsDir, cleanTarget);
+        if (!fs.existsSync(resolved)) {
+          fail(`Broken relative link in '${s.name}/references/${rn}' -> '${rawTarget}'`);
+          refErrors++;
+        } else if (path.dirname(resolved) === refsDir) {
+          referencedFiles.add(path.basename(resolved));
+        }
+      }
+    }
+    for (const rn of refEntries) {
+      if (!referencedFiles.has(rn)) {
+        fail(`Orphan reference file in '${s.name}/references/${rn}' (not linked from SKILL.md or active references)`);
+        refErrors++;
+      }
+    }
+  }
 }
-if (refErrors === 0) log('PASS', 'Reference & script integrity: 0 dangling links');
+if (refErrors === 0) log('PASS', `Reference & script integrity: 0 dangling, 0 broken relative links, 0 orphans (${compactionWarns} >18K warnings)`);
 
 // 4. JSON validity
 let jsonCount = 0;

@@ -1,6 +1,6 @@
 {
   "name": "uas-skill",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Universal AI Skills (UAS) — Foundational software engineering skills and cross-agent operating rules compatible with AGENTS.md and agentskills.io.",
   "license": "MIT",
   "repository": {

@@ -57,7 +57,7 @@ Optional explicit flags supported for headless workflows: `--root-cause`, `--gra
 ## 4. Reference Map
 
 - `references/system-blueprint.md` — Full structural teardown & blueprint format
-- `references/repo-map-protocol.md` — AST / symbol-level codebase mapping
+- `references/repo-map-protocol.md` — AST / symbol-level codebase mapping (including `codebase-memory-mcp` `v0.12.1+` call-graph and Helm chart edge indexing)
 - `references/graph-edge-typing.md` — Dependency & call-graph edge taxonomy
 - `references/diagram-catalog.md` — Architectural diagram pattern catalog
 - `references/buddha-method.md` — Internal 6-step epistemic causal reasoning manual

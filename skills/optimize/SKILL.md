@@ -13,6 +13,9 @@ Evaluate external repositories, articles, benchmarks, or patterns against the ac
 | **Apply Upgrade** | Implement minimal surgical diff inside authorized scope, run live checks, report exact changed files |
 | **Distill Lesson (`learn`)** | Record verified principles as 4-column Fact Tuples in the owning repository's `KNOWLEDGE_REGISTRY.md` |
 
+## Reference Map
+- `references/writing-for-agents.md` — Context Load vs. Disclosed Reference, compaction-safety budget (`< 18K`), anti-sycophancy (`discernment-nudge`), and `skillify` extraction gates
+
 ---
 
 ## 5-Step Optimization Engine

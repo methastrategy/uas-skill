@@ -14,6 +14,9 @@ Explain complex software architectures, algorithms, mathematical models, or subt
 | **Concept Breakdown (Default)** | `/explain <topic>` | Core principle, mental model, visual flow, minimal code example, and key gotchas |
 | **Interactive Course (`--teach`)** | `/explain --teach` | Progressive bite-sized modules, comprehension checks, and hands-on exercises |
 
+## Reference Map
+- `references/perfect-docs-architecture.md` — Audience-first documentation layering & verified-example discipline
+
 ---
 
 ## Explanation Protocol

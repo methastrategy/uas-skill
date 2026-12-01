@@ -28,8 +28,8 @@ Turn verified workspace changes into clean branches, secret-free atomic commits,
    - Verify branch safety: if on `main`/`master` with new feature work, recommend or create `feature/<topic>` before committing.
 2. **Secret & Artifact Hygiene Gate:**
    - Scan staged/unstaged diffs for API keys, `.env` files, private tokens, hardcoded machine paths, or credentials. Abort staging immediately if any secret appears.
-3. **Empirical Verification Proof:**
-   - Run the repository's real build, typecheck, lint, and test commands after the final edit. Never claim passing checks from memory.
+3. **Empirical Verification Proof (`verification-before-completion`):**
+   - Run the repository's real build, typecheck, lint, and test commands **fresh after the final edit** and inspect exit code `0` + verbatim output. Never claim passing checks from memory or prior runs.
 4. **Atomic Conventional Commits:**
    - Group unrelated changes into logical commits using Conventional Commits:
      - `feat:` new capability | `fix:` bug fix | `refactor:` zero-regression restructure | `test:` test additions | `docs:` documentation | `chore:` tooling/config
