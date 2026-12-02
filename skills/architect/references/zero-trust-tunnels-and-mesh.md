@@ -86,3 +86,4 @@ ingress:
 1. **Never Trust, Always Verify:** ทุกคำขอต้องยืนยันตัวตนด้วย Ephemeral Certificate หรือ Mutual TLS (mTLS) เสมอ แม้จะเป็นทราฟฟิกภายในวงแลน
 2. **Identity-Based ACLs:** ใช้แท็กและสิทธิ์ของผู้ใช้ (User Identity) ในการคุม Firewall Rules แทนการใช้ IP Address คงที่
 3. **Hardware-Backed Keys:** ป้องกันการขโมย Private Key ด้วยการจัดเก็บใน TPM 2.0 หรือ Secure Enclave เมื่อเป็นไปได้
+4. **Cloudflare Zero Trust Seat Pool:** `Cloudflare Access`, `Zero Trust Network Access (ZTNA)`, และ `Gateway` ใช้โควตา Free Tier **`50` users ร่วมกันเป็นก้อนเดียว** (ไม่ใช่แยก `50` ต่อบริการ) — จับคู่กับ inboundless `cloudflared` tunnel เพื่อคุมสิทธิ์เข้า dashboard/internal services แบบไม่ต้องเปิดพอร์ต

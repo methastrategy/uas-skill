@@ -33,6 +33,8 @@ When auditing code, trace untrusted data flows end-to-end like a Static Applicat
 - **IDOR / BOLA Prevention (WSTG-ATHZ-04):** Never trust object IDs (`id`, `uuid`) supplied in URLs or request payloads without asserting tenant/user ownership (`WHERE id = :id AND user_id = :current_user_id`).
 - **Function-Level Access Control (WSTG-ATHZ-01):** Verify role boundaries (`ADMIN`, `USER`, `EDITOR`) on EVERY individual route and server action; never rely on UI button hiding.
 - **Privilege Escalation:** Verify that users cannot alter their own roles or scopes during profile update requests.
+- **Update-Path Parity & Field-vs-Ownership Guard:** Compare `create` vs `update` rules/handlers to prevent update bypasses; never treat field allowlists (`hasOnly`, `diff`, partial PATCH whitelists) as a substitute for explicit resource ownership checks (`resource.ownerId == auth.uid`); require `email_verified == true` for email-based admin checks; enforce string/array size limits to prevent storage/DoS exhaustion.
+- **IaC Destroy Cascade Guard:** Before any `terraform destroy` (full or targeted), require `terraform plan -destroy` inspection including implicit dependents (`locals`/`for_each`), ban `-auto-approve` on destroy, and reject provisioners (`local-exec`/`remote-exec`) that leak secrets into CI logs.
 
 ### 2.3 Authentication & Session Management (WSTG-ATHN / SESS)
 - **Token Storage Hygiene:** Store session tokens / refresh tokens in `HttpOnly`, `Secure`, `SameSite=Strict` cookies to neutralize XSS extraction. Never place JWTs in `localStorage`.

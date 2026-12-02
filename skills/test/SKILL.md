@@ -35,6 +35,7 @@ When invoked bare (`/test`), ask the user which suite to target:
    - Boundary values (off-by-one, max lengths, UTF-8 / multibyte / Unicode strings)
    - Failure & error propagation (invalid schema, upstream timeout, permission denied)
 3. **Characterization Before Mutation:** Before refactoring undocumented or legacy code, capture real I/O pairs into a deterministic fixture (`inputs.jsonl` or golden snapshot) using `references/characterization-and-parity.md`.
+4. **Property-Based Strength Ladder & Anti-Tautology/Vacuity:** For serializers, parsers, normalizers, or numeric transforms, climb the property ladder (`roundtrip / oracle > idempotence > invariant > type preservation > no crash`). Never mirror buggy implementation formulas inside assertions (tautology), and push constraints into generators rather than `assume()` filters that discard nearly all cases (vacuity).
 
 ---
 

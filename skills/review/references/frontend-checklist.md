@@ -53,3 +53,18 @@ Meticulous guidelines for shipping production-ready web interfaces, based on the
 - **External Links:** All `<a target="_blank">` MUST include `rel="noopener noreferrer"` to prevent window.opener hijacking.
 - **Content Security Policy (CSP):** Prevent XSS by restricting allowed origins for scripts, styles, and frames.
 - **HTTPS:** Ensure all external resources (fonts, CDNs, APIs) are loaded securely over HTTPS.
+
+## 7. React / Next.js Performance & Evidence Guardrails
+- **Priority Hierarchy (`Waterfalls > Bundle > Server > Re-render`):**
+  1. **Eliminate Async Waterfalls:** Run independent fetches with `Promise.all()`, defer `await` into branches where actually used, and evaluate cheap synchronous guards before awaiting remote/flag calls.
+  2. **Bundle Size:** Avoid barrel imports (`index.ts` re-export hubs); use direct module imports or `next/dynamic` for heavy components.
+  3. **Server-Side (RSC/SSR):** Deduplicate per-request fetches (`React.cache()`), avoid mutable module-level request state, and minimize serialized props passed across RSC-to-Client boundaries.
+- **Composition & Transitions:** Prefer explicit variant/compound components over boolean-prop proliferation (`isCompact`, `hasFooter`, `showIcon`); for React 19+, prefer `use()` and ref-as-prop instead of `forwardRef`. Reserve directional View Transitions for hierarchical (`list -> detail`) or ordered sequences; use fade/none for lateral tabs.
+- **Evidence-First Optimization (`Measure -> Optimize -> Re-measure -> Validate`):** Never recommend `useMemo`/`useCallback` or claim stale closures speculatively without profiler metrics, commit timelines, or a concrete repro path; verify library version deprecations first (e.g., FlashList v2). Never echo auth tokens (`VERCEL_TOKEN=...`, `Authorization: Bearer ...`) in shell commands.
+
+## 8. Cloudflare Edge & Serverless Anti-Pattern Checks
+- **Active CPU Budget (`10ms` Free):** Reject heavy synchronous compute (PDF parsing, large crypto loops, bloated SSR) on Workers Free; offload to Containers/Cloud Run or upgrade to Workers Paid (`$5/mo`).
+- **KV Write Exhaustion (`1,000` writes/day):** Flag storing write-heavy user sessions, counters, or rate-limit state in `KV`; use `D1` or `Durable Objects` (SQLite) instead.
+- **D1 Per-DB Cap (`500 MB`/DB · `100K` writes/day):** Verify single-database growth plan stays `< 500 MB` (or shards across up to `10` DBs) and handles midnight-UTC hard-fail behavior gracefully.
+- **Outbound Email on Free Plan (`E_RECIPIENT_PLAN_RESTRICTED`):** Flag Cloudflare `Email Sending` targeting unverified external recipients on Free Plan; require `Resend` or Workers Paid (`$5/mo`).
+- **Durable Objects Hibernation & Backend:** On Free Plan, verify DO uses SQLite storage backend (KV backend unsupported) and implements WebSocket **Hibernation API** so idle connections do not exhaust `13,000 GB-s`/day.

@@ -15,7 +15,7 @@ Investigate technical domains, software APIs, hardware specifications, engineeri
 | **External Relay Delta** | `/research --relay` | Extract actionable deltas vs external AI output and provide a copy-ready follow-up prompt |
 
 ## Reference Map
-- `references/context7-guide.md` — Fetching up-to-date library/API documentation via `npx ctx7`
+- `references/context7-guide.md` — Fetching up-to-date library/API documentation via Context7 MCP (`resolve-library-id` / `query-docs`) or `npx ctx7` CLI
 - `references/trend-research-sources.md` — Evaluating real-time engineering signals and primary repos
 - `references/llm-web-scraping.md` — Extracting clean Markdown specs without HTML noise
 - `references/hybrid-retrieval-rrf.md` — Combining lexical search (`rg`/BM25) with semantic retrieval
@@ -30,7 +30,7 @@ Investigate technical domains, software APIs, hardware specifications, engineeri
    - Deconstruct standalone queries into precise technical search terms (English and user language) targeting official docs and standards.
 
 2. **Mandatory Primary-Source Cross-Verification:**
-   - Never rely solely on static model memory for version-sensitive APIs, hardware tolerances, or standards. Always verify via web search, URL reading, Context7 (`npx ctx7`), or official specs.
+   - Never rely solely on static model memory for version-sensitive APIs, hardware tolerances, or standards. Always verify via web search, URL reading, Context7 MCP (`resolve-library-id` / `query-docs`) or `npx ctx7`, or official specs.
    - Enforce source priority:
      1. **Official Docs, Datasheets & Manufacturer Manuals** (primary API refs, RFCs, hardware specs)
      2. **Standards Bodies & Peer-Reviewed Literature** (ISO, IEEE, W3C, NIST, OGC, academic papers)

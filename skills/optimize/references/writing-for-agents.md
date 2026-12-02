@@ -21,3 +21,11 @@ Promote a workflow or fix into a skill or `KNOWLEDGE_REGISTRY.md` only when:
 1. It solved a non-obvious, recurring failure mode or multi-step workflow.
 2. It is backed by post-fix command/test verification (not speculation).
 3. It strips all machine-local paths, handles, and private project names.
+
+## 4. Skill Evaluation & Trigger Hygiene (`skill-creator`)
+
+Before finalizing major `SKILL.md` rewrites or new skills:
+1. **Built-In Command Collision Guard:** When authoring *new* skills for cross-agent hubs (`~/.claude/skills/`), never use bare built-in command names (`status`, `init`, `resume`, `config`, `help`, `review`); use namespaced leaves instead, and **explain WHY** rather than writing rigid rule walls.
+2. **Trigger Eval:** Test the `description` against realistic plain-language positive prompts (`>= 2`) and near-miss negative prompts (`>= 1`) to confirm accurate routing without false-positive trigger collisions.
+3. **Grader Assertions:** Evaluate outputs against objective assertions (schema validity, invariant adherence, verification pass) rather than subjective impressions.
+4. **Blind A/B Comparison:** When benchmarking two skill versions, strip version labels and compare candidate outputs blind against the same task contract before promoting changes.

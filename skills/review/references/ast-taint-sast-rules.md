@@ -88,3 +88,11 @@ rules:
 | **Command Injection** | CLI inputs, webhook payloads | `exec()`, `spawn({ shell: true })` | `execFile()` พร้อม Argument Array แบบแยกอิสระ |
 | **Path Traversal** | File upload names, path params | `fs.readFile()`, `path.join()` | `path.basename()`, Canonical path verification (`startsWith(BASE)`) |
 | **Stored/Reflected XSS** | Database inputs, User text | `dangerouslySetInnerHTML`, `.innerHTML` | `DOMPurify.sanitize()`, Safe JSX encoding |
+
+---
+
+## 5. Rule Verification (`# ruleid:` + `# ok:`)
+
+ทุกครั้งที่เขียนกฎ Semgrep หรือ SAST rule ใหม่ ต้องสร้างไฟล์ทดสอบคู่กันและรัน `semgrep --test --config <rule>.yaml <test>.<ext>` โดยบังคับมีทั้งสองฝั่ง:
+- **Positive cases (`# ruleid: <rule-id>`):** รูปแบบโค้ดอันตรายที่ต้องจับได้จริง
+- **Negative safe cases (`# ok: <rule-id>`):** รูปแบบที่ผ่าน sanitizer หรือใช้ค่าคงที่ปลอดภัยเพื่อยืนยันว่ากฎไม่เกิด False Positive

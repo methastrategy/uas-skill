@@ -114,3 +114,10 @@ test('หน้าจอ Terminal ต้องคงอัตลักษณ์ 
    - *Extreme Locale / RTL (`dir="rtl"`)* หรือข้อความยาวพิเศษ
 2. **Compile (Deterministic Trace):** เมื่อพบ Flow ที่พังจริง ให้แปลงลำดับ Action นั้นเป็นสคริปต์ Playwright (`.spec.ts`) โดยใช้ Role Locators (`getByRole`) และ Web-First Assertions (`expect(...).toBeVisible()`)
 3. **Replay (0-Token CI Gate):** รันสคริปต์ Playwright ที่ Compile แล้วใน CI ทุกครั้งที่แก้โค้ดโดยไม่ต้องเรียก AI Agent ซ้ำ
+
+---
+
+## 6. Dev-Server Discovery & Temp Script Hygiene
+
+- ตรวจสอบพอร์ต dev server ที่กำลังรันอยู่จริงบน localhost ก่อนสมมติ `localhost:3000` และรับเป้าหมายผ่าน environment variable (`TARGET_URL`) แทนการ hardcode URL หลายจุด
+- เก็บสคริปต์ Playwright ชั่วคราวสำหรับสำรวจหรือทดสอบเฉพาะกิจไว้ใน `os.tmpdir()` / scratch directory เพื่อไม่ให้ไฟล์ขยะปนเปื้อนเข้า repository

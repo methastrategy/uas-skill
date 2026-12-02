@@ -56,14 +56,17 @@ const result = await db
 -- เปิดใช้งาน RLS บนตาราง
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 
--- นโยบาย: ผู้ใช้สามารถเข้าถึงได้เฉพาะ Order ของตัวเองเท่านั้น
+-- นโยบาย: ห่อ auth.uid() ด้วย scalar subquery เพื่อให้ Postgres cache ผ่าน initPlan ต่อคำสั่ง (เร็วกว่าเรียกทุกแถว 100x+)
 CREATE POLICY user_orders_isolation ON orders
   FOR ALL
-  USING (auth.uid() = user_id)
-  WITH CHECK (auth.uid() = user_id);
+  USING ((select auth.uid()) = user_id)
+  WITH CHECK ((select auth.uid()) = user_id);
 ```
 
 ### กฎการออกแบบสำหรับสถาปนิกซอฟต์แวร์:
 1. **Enable RLS on Every Table**: ตารางทั้งหมดที่มีความสัมพันธ์กับ User ต้องเปิด RLS เป็นค่าเริ่มต้น
 2. **Explicit Indexes on RLS Keys**: คอลัมน์ที่ใช้ในเงื่อนไข RLS (เช่น `user_id`, `tenant_id`) ต้องมี B-Tree Index เสมอเพื่อรักษาความเร็วในการ Query
 3. **Prepared Statements by Default**: คำสั่ง SQL ทุกคำสั่งต้องส่งผ่าน Parameterized Query เสมอเพื่อตัดปัญหา SQL Injection 100%
+4. **SECURITY DEFINER Hardening**: ฟังก์ชันช่วยเช็กสิทธิ์ที่ใช้ `SECURITY DEFINER` ต้องอยู่ใน private schema ที่ไม่เปิดผ่าน API, กำหนด `SET search_path = ''`, ตรวจ `(select auth.uid())` ภายในฟังก์ชัน และ `REVOKE EXECUTE` จาก `PUBLIC, anon, authenticated`
+5. **Non-Blocking Worker Queues**: งานคิวที่มีหลาย worker แย่งกันดึงข้อมูล ต้องใช้ `SELECT ... FOR UPDATE SKIP LOCKED` เพื่อไม่ให้ worker รอ lock กันเอง
+6. **Foreign Key Indexes**: สร้าง B-Tree Index บนคอลัมน์ Foreign Key เสมอ เพื่อป้องกัน sequential scan เมื่อลบแถวแม่หรือทำ join

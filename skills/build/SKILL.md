@@ -57,8 +57,10 @@ Deliver complete vertical slices for the requested scope:
 ### 3. Pre-Flight Radar & Verification Gate
 Before concluding work:
 1. **6-Vector Pre-Flight Radar:** Check logic edges, null/undefined paths, resource cleanup, concurrency/race conditions, security/injection sinks, and regression risk. Fix any high-severity defect immediately.
-2. **Workspace & Syntax Check:** Run `git status`, typechecker (`tsc --noEmit` / `mypy` / compiler), and linter (`ruff` / `eslint` / `biome`).
-3. **Full Relevant Test Suite:** Run unit/integration tests (`vitest` / `pytest` / `npm test`) after the final edit and observe verbatim passing output.
+2. **Stripped-Reasoning Doubt Gate (High-Stakes Seams):** For non-trivial branching, concurrency, auth, or irreversible migrations, isolate ONLY the Artifact + Contract (strip prior reasoning) and cross-examine in a fresh-context review (or explicit adversarial self-check if nested) before finalizing.
+3. **Suppression-Diff Guard:** Inspect the diff and reject silent quality-bar erosion (new `@ts-ignore`, `eslint-disable`, skipped/deleted tests, or lowered thresholds in `CONSTRAINTS.md`).
+4. **Workspace & Syntax Check:** Run `git status`, typechecker (`tsc --noEmit` / `mypy` / compiler), and linter (`ruff` / `eslint` / `biome`).
+5. **Full Relevant Test Suite:** Run unit/integration tests (`vitest` / `pytest` / `npm test`) after the final edit and observe verbatim passing output.
 
 ### 4. Self-Healing Loop
 If any verification step fails, do not report partial success:
