@@ -25,3 +25,15 @@ Evaluate external repositories, articles, benchmarks, or patterns against the ac
 3. **Benchmark Against Active System:** Read the relevant rules, skills, callers, or configs. Decide based on evidence strength, leverage, blast radius, and reversibility: **Adopt**, **Pilot in Small Scope**, **Reference Only**, or **Skip**. If evidence is inconclusive, define the smallest discriminating test.
 4. **Apply Surgical Delta & Verify:** Within authorized scope, apply the minimal diff that captures the benefit and verify behavior end-to-end through the real invocation path. Separate portable repository upgrades from machine-local configs.
 5. **Persist Lessons (`KNOWLEDGE_REGISTRY.md`):** For `learn` or agreed knowledge capture, append or deduplicate 4-column Fact Tuples (`What | Why | How | Scope`) citing source and revision/date. Keep untested assumptions in the analysis report rather than the permanent registry.
+
+---
+
+## Post-Upgrade Sync & Ship Checklist (SSOT Hubs)
+
+After applying skill or rule upgrades, complete all 6 checks before closing:
+1. **Edit SSOT First:** Modify files inside the owning source repository (never directly inside a materialized `~/.agents/skills/` copy).
+2. **Isolate Machine-Local Knowledge:** Keep private paths, accounts, and environment notes in `~/.agents/KNOWLEDGE_REGISTRY.md` (never inside public repositories).
+3. **Run Repo Gates:** Execute the repository verification gate (`verify.cjs`: `0` leaks/dangling links), verify Rule Byte Budget (`<= 24KB`), `SKILL.md` (`< 18K` chars), and Clean-Room license compliance.
+4. **Sync Hub Safely:** Mirror updated skills into `~/.agents/skills/` while preserving standalone sibling skills intact (use `-SkipSkills <dirty-repo>` rather than `-NoSiblings` when siblings have uncommitted work).
+5. **Mirror MCPs (If Changed):** When adding/updating an MCP server, offer to synchronize across installed agent configs (Antigravity, Codex, Claude Code).
+6. **Ship to Remote:** Present `git diff --stat` and run Conventional Commit + `git push` upon user approval.
