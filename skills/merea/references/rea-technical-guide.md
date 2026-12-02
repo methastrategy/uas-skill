@@ -74,8 +74,8 @@ rea project-managed-application-graph <wrapped.json> --format json > graph.json
 
 ## 4. Native Scope (ตัดสินก่อนรับปากผู้ใช้)
 
-- `rea providers` บอกตามจริงว่า provider ไหนพร้อม; ถ้าไม่มี Ghidra/Hopper/IDA คำสั่งกลุ่ม `search_procedures`, `analyze_function`, `procedure_*`, `decompile` จะ fail closed ด้วย `provider_unavailable` พร้อม diagnostics บอกว่า缺อะไร (เช่น `GHIDRA_INSTALL_DIR`, `HOPPER_LAUNCHER_PATH`)
-- Ghidra provider บน Windows รับเฉพาะ **PE x86-64** — target x86 (32-bit) ถูกปฏิเสธ `architecture_unsupported` แม้ติดตั้ง Ghidra แล้ว จึงต้องเช็ก architecture จาก `inspect-managed-artifact`/`binary_overview` ก่อนสัญญาว่าจะ decompile ได้
+- `rea providers` บอกตามจริงว่า provider ไหนพร้อม; ถ้าไม่มี Ghidra/Hopper/IDA คำสั่งกลุ่ม `search_procedures`, `analyze_function`, `procedure_*`, `decompile` จะ fail closed ด้วย `provider_unavailable` พร้อม diagnostics บอกว่าขาดอะไร (เช่น `GHIDRA_INSTALL_DIR`, `JAVA_HOME`, `HOPPER_LAUNCHER_PATH`)
+- Ghidra provider บน Windows รับเฉพาะ **PE x86-64** และบน `Ghidra 12.2+` ต้องตั้ง `GHIDRA_INSTALL_DIR` คู่กับ `JAVA_HOME` ที่เป็น 64-bit `JDK 25+` — target x86 (32-bit) ถูกปฏิเสธ `architecture_unsupported` แม้ติดตั้ง Ghidra แล้ว จึงต้องเช็ก architecture จาก `inspect-managed-artifact`/`binary_overview` ก่อนสัญญาว่าจะ decompile ได้
 - `extract-artifact` รับเฉพาะ `.7z/.rar/.asar/.bz2/.xz/.zst/.dmg/.pkg`; นามสกุลอื่น (`.zip/.gz/.tar/.apk/.ipa/.deb/.rpm`) ให้แตกด้วย 7z เองก่อน แล้วค่อย `inspect-artifact` บนโฟลเดอร์ที่แตก
 - `.asar`: `open_binary` รับไฟล์ archive ได้ แต่ analyse production bundle มักถูกปฏิเสธ `unsafe or conflicting internal path` — แตกก่อนด้วย `npx --yes @electron/asar extract app.asar out_dir` แล้ววิเคราะห์โฟลเดอร์ absolute และตัด `node_modules` ออกเมื่อ bundle ใหญ่จน analyse ไม่จบ
 
